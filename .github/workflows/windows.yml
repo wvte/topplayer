@@ -31,7 +31,10 @@ jobs:
           cp "$V/libvlc.dll" "$V/libvlccore.dll" desktop/out/app/vlc/
           cp -R "$V/plugins" desktop/out/app/vlc/
           # not needed in the app: VLC's own windows, scripts, visualisations
-          rm -rf desktop/out/app/vlc/plugins/gui desktop/out/app/vlc/plugins/lua desktop/out/app/vlc/plugins/visualization
+          rm -rf desktop/out/app/vlc/plugins/gui desktop/out/app/vlc/plugins/visualization
+          # the plugin list ready made, so VLC does not search its plugins on every start
+          "$V/vlc-cache-gen.exe" "$(cygpath -w "$PWD/desktop/out/app/vlc/plugins")" || echo "no plugin cache (VLC searches its plugins at start)"
+          ls -la desktop/out/app/vlc/plugins/plugins.dat || true
           du -sh desktop/out/app/vlc
       - name: Package with its own Java
         shell: bash
@@ -48,13 +51,16 @@ jobs:
         shell: pwsh
         run: |
           $env:TOPPLAYER_HOME = "$PWD\selftest"
-          $env:TOPPLAYER_SNAPSHOTS = "15,45"
-          $env:TOPPLAYER_QUIT_AFTER = "60"
+          $env:TOPPLAYER_SNAPSHOTS = "15,45,65,85"
+          $env:TOPPLAYER_QUIT_AFTER = "95"
+          $env:TOPPLAYER_VLC_LOG = "$PWD\selftest\vlc.log"
           $env:TOPPLAYER_DEBUG_JS = Get-Content desktop\win\selftest.js -Raw
           $p = Start-Process -FilePath desktop\dist\Topplayer\Topplayer.exe -PassThru
-          if (-not $p.WaitForExit(120000)) { Stop-Process -Id $p.Id -Force; Write-Output "the app did not close by itself" }
+          if (-not $p.WaitForExit(150000)) { Stop-Process -Id $p.Id -Force; Write-Output "the app did not close by itself" }
           Get-ChildItem selftest
           Get-Content selftest\log.txt -ErrorAction SilentlyContinue
+          Write-Output "---- VLC (errors and warnings)"
+          Get-Content selftest\vlc.log -ErrorAction SilentlyContinue | Select-String -Pattern "error|warning|main debug: (creating|using|looking for (access|demux|decoder|stream_filter))" | Select-Object -First 120
           if (-not (Test-Path selftest\snap-15.png)) { Write-Error "the app did not start (no screenshot)"; exit 1 }
       - name: Installer
         shell: pwsh

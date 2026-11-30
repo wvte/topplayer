@@ -81,7 +81,15 @@ public final class VideoPlayer {
         String p = System.getProperty("jna.library.path");
         System.setProperty("jna.library.path", vlc.getAbsolutePath() + (p == null || p.isEmpty() ? "" : File.pathSeparator + p));
       }
-      factory = new MediaPlayerFactory("--no-video-title-show", "--no-snapshot-preview", "--quiet", "--no-stats");
+      java.util.List<String> args = new java.util.ArrayList<>(java.util.Arrays.asList("--no-video-title-show", "--no-snapshot-preview", "--no-stats"));
+      String logTo = System.getenv("TOPPLAYER_VLC_LOG");
+      if (logTo != null && !logTo.isEmpty()) {
+        // for finding out why a stream does not play: VLC's own log in a file
+        args.addAll(java.util.Arrays.asList("--file-logging", "--logfile=" + logTo, "--log-verbose=2"));
+      } else {
+        args.add("--quiet");
+      }
+      factory = new MediaPlayerFactory(args);
       mp = factory.mediaPlayers().newEmbeddedMediaPlayer();
       mp.videoSurface().set(new ImageViewVideoSurface(view));
       mp.events().addMediaPlayerEventListener(listener);
