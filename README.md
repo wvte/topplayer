@@ -1,12 +1,18 @@
 # Topplayer
 
-Android TV APK, iPhone en Mac downloads.
+Android TV, iPhone, Mac en Windows downloads.
 
 **Mac (.dmg, nieuwste build, Apple silicon en Intel, macOS 12 of nieuwer):**
 
 https://github.com/wvte/topplayer/releases/download/mac-latest/Topplayer-Mac.dmg
 
 Eerste keer openen: sleep Topplayer naar Programma's, open hem, klik op Gereed, ga naar Systeeminstellingen > Privacy en beveiliging en kies "Open toch". Daarna opent hij gewoon.
+
+**Windows (installer, Windows 10 en 11, 64 bit):**
+
+https://github.com/wvte/topplayer/releases/download/windows-latest/Topplayer-Windows-Setup.exe
+
+Eerste keer: Windows toont een blauwe melding omdat de app niet getekend is. Kies "Meer informatie" en dan "Toch uitvoeren".
 
 **iPhone (.ipa, niet getekend):**
 

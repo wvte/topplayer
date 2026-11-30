@@ -60,7 +60,7 @@ jobs:
           Get-ChildItem selftest
           Get-Content selftest\log.txt -ErrorAction SilentlyContinue
           Write-Output "---- VLC (errors and warnings)"
-          Get-Content selftest\vlc.log -ErrorAction SilentlyContinue | Select-String -Pattern "error|warning|main debug: (creating|using|looking for (access|demux|decoder|stream_filter))" | Select-Object -First 120
+          Get-Content selftest\vlc.log -ErrorAction SilentlyContinue | Select-String -Pattern " error: " | Select-Object -First 40 | ForEach-Object { $_.Line }
           if (-not (Test-Path selftest\snap-15.png)) { Write-Error "the app did not start (no screenshot)"; exit 1 }
       - name: Installer
         shell: pwsh
