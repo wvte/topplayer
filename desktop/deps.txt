@@ -1,0 +1,14 @@
+# group:artifact:version[:classifier]   ({os} = linux, win or mac)
+org.openjfx:javafx-base:21.0.5:{os}
+org.openjfx:javafx-graphics:21.0.5:{os}
+org.openjfx:javafx-controls:21.0.5:{os}
+org.openjfx:javafx-media:21.0.5:{os}
+org.openjfx:javafx-web:21.0.5:{os}
+org.xerial:sqlite-jdbc:3.47.1.0
+org.json:json:20240303
+net.sf.kxml:kxml2:2.3.0
+uk.co.caprica:vlcj:4.8.3
+uk.co.caprica:vlcj-natives:4.8.3
+uk.co.caprica:vlcj-javafx:1.2.0
+net.java.dev.jna:jna:5.14.0
+net.java.dev.jna:jna-platform:5.14.0

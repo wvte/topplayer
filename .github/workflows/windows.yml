@@ -1,0 +1,83 @@
+name: windows
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+on:
+  workflow_dispatch:
+  push:
+    paths: ['desktop/**', '.github/workflows/windows.yml']
+jobs:
+  app:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build (the TV's Java core, the desktop window, the VLC player)
+        shell: bash
+        working-directory: desktop
+        run: ./build.sh win
+      - name: Add VLC (libvlc and its plugins)
+        shell: bash
+        run: |
+          curl -fsSL --retry 3 -o vlc.zip https://download.videolan.org/pub/videolan/vlc/3.0.21/win64/vlc-3.0.21-win64.zip
+          7z x -y -ovlcx vlc.zip > /dev/null
+          V=$(ls -d vlcx/vlc-*)
+          mkdir -p desktop/out/app/vlc
+          cp "$V/libvlc.dll" "$V/libvlccore.dll" desktop/out/app/vlc/
+          cp -R "$V/plugins" desktop/out/app/vlc/
+          # not needed in the app: VLC's own windows, scripts, visualisations
+          rm -rf desktop/out/app/vlc/plugins/gui desktop/out/app/vlc/plugins/lua desktop/out/app/vlc/plugins/visualization
+          du -sh desktop/out/app/vlc
+      - name: Package with its own Java
+        shell: bash
+        working-directory: desktop
+        run: |
+          jpackage --type app-image --name Topplayer --app-version "$(cat VERSION)" --vendor Topplayer \
+            --input out/app --main-jar topplayer.jar --main-class com.topplayer.tv.Main \
+            --icon icons/topplayer.ico --dest dist \
+            --add-modules java.se,jdk.unsupported,jdk.jsobject,jdk.crypto.ec,jdk.localedata,jdk.charsets,jdk.zipfs \
+            --java-options "-Dfile.encoding=UTF-8"
+          ls dist/Topplayer
+          du -sh dist/Topplayer
+      - name: Start the app, add the test playlist and play a channel (screenshots)
+        shell: pwsh
+        run: |
+          $env:TOPPLAYER_HOME = "$PWD\selftest"
+          $env:TOPPLAYER_SNAPSHOTS = "15,45"
+          $env:TOPPLAYER_QUIT_AFTER = "60"
+          $env:TOPPLAYER_DEBUG_JS = Get-Content desktop\win\selftest.js -Raw
+          $p = Start-Process -FilePath desktop\dist\Topplayer\Topplayer.exe -PassThru
+          if (-not $p.WaitForExit(120000)) { Stop-Process -Id $p.Id -Force; Write-Output "the app did not close by itself" }
+          Get-ChildItem selftest
+          Get-Content selftest\log.txt -ErrorAction SilentlyContinue
+          if (-not (Test-Path selftest\snap-15.png)) { Write-Error "the app did not start (no screenshot)"; exit 1 }
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          $v = Get-Content desktop\VERSION
+          & $iscc "/DAppVersion=$v" "/DSourceDir=$PWD\desktop\dist\Topplayer" "/DOutDir=$PWD\dist" "/DIconFile=$PWD\desktop\icons\topplayer.ico" desktop\win\topplayer.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-ChildItem dist
+      - name: Publish the installer as a release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SUM=$(sha256sum dist/Topplayer-Windows-Setup.exe | cut -d' ' -f1)
+          NOTES="Windows app (Windows 10 and 11, 64 bit), from commit ${GITHUB_SHA::7}. Not signed: on the first start Windows warns, choose More info and Run anyway. SHA256: $SUM"
+          gh release view windows-latest > /dev/null 2>&1 || gh release create windows-latest --prerelease --target "${GITHUB_SHA}" --title "Windows (laatste build)" --notes "$NOTES"
+          gh release edit windows-latest --notes "$NOTES" --target "${GITHUB_SHA}"
+          gh release upload windows-latest dist/Topplayer-Windows-Setup.exe --clobber
+          for f in selftest/snap-*.png; do
+            [ -f "$f" ] || continue
+            cp "$f" "Topplayer-Windows-$(basename "$f")"
+            gh release upload windows-latest "Topplayer-Windows-$(basename "$f")" --clobber
+          done
+          gh release view windows-latest --json assets --jq '.assets[] | .name + " " + (.size|tostring)'
