@@ -18,7 +18,8 @@ protocol AppHost: AnyObject {
     func exitApp()
     /// the sleep timer's "go to the background"
     func moveToBackground()
-    func toggleFullScreen()
+    /// on/off, or nil to switch
+    func setFullScreen(_ on: Bool?)
 }
 
 extension PlatformView {

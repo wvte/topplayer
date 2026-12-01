@@ -117,6 +117,7 @@ final class MainActivity extends android.content.Context {
     } catch (Exception ignored) {
     }
     restoreWindow();
+    stage.fullScreenProperty().addListener((o, was, now) -> emitSimple("app.fullscreen", "{\"on\":" + now + "}"));
     stage.setOnCloseRequest(e -> {
       e.consume();
       close();
@@ -310,7 +311,14 @@ final class MainActivity extends android.content.Context {
 
   void moveTaskToBack(boolean b) { stage.setIconified(true); }
 
-  void toggleFullScreen() { stage.setFullScreen(!stage.isFullScreen()); }
+  void toggleFullScreen() { setFullScreen(null); }
+
+  /** Full screen on or off (null: the other way round). The page hears of every change (button, Esc, F11). */
+  void setFullScreen(Boolean on) {
+    boolean want = on == null ? !stage.isFullScreen() : on;
+    if (want != stage.isFullScreen()) stage.setFullScreen(want);
+    webView.requestFocus();
+  }
 
   Win getWindow() { return new Win(); }
 

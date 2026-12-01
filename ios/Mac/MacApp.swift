@@ -62,6 +62,10 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func windowDidBecomeKey(_ note: Notification) { controller?.focusPage() }
 
+    // the page shows the right full screen button, and Esc on the first screen leaves full screen
+    func windowDidEnterFullScreen(_ note: Notification) { controller?.emit("app.fullscreen", ["on": true]) }
+    func windowDidExitFullScreen(_ note: Notification) { controller?.emit("app.fullscreen", ["on": false]) }
+
     // MARK: menu bar
 
     @objc func openSettings() { controller?.run("window.__mac && window.__mac.settings()") }
@@ -226,7 +230,7 @@ final class MacViewController: NSViewController, WKNavigationDelegate, AppHost {
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { reloadPage() }
 
     func run(_ js: String) { web?.evaluateJavaScript(js, completionHandler: nil) }
-    func emit(_ name: String) { bridge?.emit(name, [:]) }
+    func emit(_ name: String, _ data: [String: Any] = [:]) { bridge?.emit(name, data) }
 
     /// The page saves the position of what plays; once that write is in the database the app may quit.
     func prepareToQuit(_ done: @escaping () -> Void) {
@@ -266,7 +270,12 @@ final class MacViewController: NSViewController, WKNavigationDelegate, AppHost {
     func showAirPlayPicker() {}
     func exitApp() { NSApp.terminate(nil) }
     func moveToBackground() { NSApp.hide(nil) }
-    func toggleFullScreen() { window?.toggleFullScreen(nil) }
+    func setFullScreen(_ on: Bool?) {
+        guard let w = window else { return }
+        let isFull = w.styleMask.contains(.fullScreen)
+        if let on = on, on == isFull { return }
+        w.toggleFullScreen(nil)
+    }
 
     /// Saves a backup where you choose (Documents, iCloud Drive, a USB stick ...).
     func shareBackup(_ json: Data) {

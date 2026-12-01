@@ -287,7 +287,8 @@ final class Bridge: NSObject, WKScriptMessageHandler {
             DispatchQueue.main.async { self.host?.moveToBackground() }
             return nil
         case "app.fullscreen":
-            DispatchQueue.main.async { self.host?.toggleFullScreen() }
+            let on = a["on"] as? Bool
+            DispatchQueue.main.async { self.host?.setFullScreen(on) }
             return nil
         case "app.keepScreenOn":
             let on = b(a, "on")

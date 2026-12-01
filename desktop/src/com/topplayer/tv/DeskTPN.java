@@ -29,10 +29,19 @@ public final class DeskTPN {
       case "update.install":
         resolve(i, "{\"status\":\"uptodate\"}");
         return;
-      case "app.fullscreen":
-        Platform.runLater(act::toggleFullScreen);
+      case "app.fullscreen": {
+        // {"on": true|false} sets it, without "on" it switches
+        Boolean on = null;
+        try {
+          JSONObject a = new JSONObject(json == null || json.isEmpty() ? "{}" : json);
+          if (a.has("on")) on = a.getBoolean("on");
+        } catch (Exception ignored) {
+        }
+        final Boolean want = on;
+        Platform.runLater(() -> act.setFullScreen(want));
         resolve(i, "null");
         return;
+      }
       case "app.haptic":
       case "app.airplay":
       case "app.pip":

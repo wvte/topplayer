@@ -111,7 +111,7 @@ final class MainViewController: UIViewController, WKNavigationDelegate, UIDocume
     /// iOS apps are never closed by the app itself, and the home gesture already leaves it.
     func exitApp() {}
     func moveToBackground() {}
-    func toggleFullScreen() {}
+    func setFullScreen(_ on: Bool?) {}
 
     func setBackground(hex: String) {
         var color = UIColor.clear
