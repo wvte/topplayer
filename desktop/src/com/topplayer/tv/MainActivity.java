@@ -317,9 +317,52 @@ final class MainActivity extends android.content.Context {
 
   /** Full screen on or off (null: the other way round). The page hears of every change (button, Esc, F11). */
   void setFullScreen(Boolean on) {
+    if (Main.windows()) {
+      windowsFullScreen(on);
+      return;
+    }
     boolean want = on == null ? !stage.isFullScreen() : on;
     if (want != stage.isFullScreen()) stage.setFullScreen(want);
     webView.requestFocus();
+  }
+
+  private final Borderless borderless = new Borderless();
+  private boolean wasMaximized;
+
+  /** Windows: borderless full screen (stays when you work on another screen); JavaFX's own only if that fails. */
+  private void windowsFullScreen(Boolean on) {
+    boolean isOn = borderless.isActive() || stage.isFullScreen();
+    boolean want = on == null ? !isOn : on;
+    if (want == isOn) {
+      webView.requestFocus();
+      return;
+    }
+    if (want) {
+      wasMaximized = stage.isMaximized();
+      if (wasMaximized) stage.setMaximized(false);
+      Platform.runLater(() -> {
+        boolean ok = false;
+        try {
+          ok = borderless.enter(stage.getTitle());
+        } catch (Throwable t) {
+          Log.add("volledig scherm: " + t);
+        }
+        if (ok) emitSimple("app.fullscreen", "{\"on\":true}");
+        else stage.setFullScreen(true);
+        webView.requestFocus();
+      });
+    } else if (borderless.isActive()) {
+      try {
+        borderless.leave();
+      } catch (Throwable t) {
+        Log.add("volledig scherm uit: " + t);
+      }
+      if (wasMaximized) stage.setMaximized(true);
+      emitSimple("app.fullscreen", "{\"on\":false}");
+      webView.requestFocus();
+    } else {
+      stage.setFullScreen(false);
+    }
   }
 
   Win getWindow() { return new Win(); }
@@ -449,7 +492,7 @@ final class MainActivity extends android.content.Context {
 
   private void saveWindow() {
     try {
-      if (stage.isFullScreen()) return;
+      if (stage.isFullScreen() || borderless.isActive()) return;
       JSONObject o = new JSONObject();
       o.put("x", stage.getX());
       o.put("y", stage.getY());

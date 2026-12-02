@@ -71,7 +71,25 @@ jobs:
           $env:TOPPLAYER_QUIT_AFTER = "95"
           $env:TOPPLAYER_VLC_LOG = "$PWD\selftest\vlc.log"
           $env:TOPPLAYER_DEBUG_JS = Get-Content desktop\win\selftest.js -Raw
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); [DllImport("user32.dll")] public static extern IntPtr FindWindow(string c, string t); }'
+          function Shot($path) {
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+            $bmp.Save($path); $g.Dispose(); $bmp.Dispose()
+          }
           $p = Start-Process -FilePath desktop\dist\Topplayer\Topplayer.exe -PassThru
+          # the self-test puts the app in full screen after about a minute; then another program gets the focus
+          Start-Sleep -Seconds 70
+          Shot "$PWD\selftest\screen-full.png"
+          $n = Start-Process notepad -PassThru
+          Start-Sleep -Seconds 4
+          $h = [W]::FindWindow($null, "Topplayer")
+          Write-Output ("window found: " + ($h -ne [IntPtr]::Zero) + ", minimised after another window got the focus: " + [W]::IsIconic($h))
+          Shot "$PWD\selftest\screen-other-window.png"
+          Stop-Process -Id $n.Id -Force -ErrorAction SilentlyContinue
           if (-not $p.WaitForExit(150000)) { Stop-Process -Id $p.Id -Force; Write-Output "the app did not close by itself" }
           Get-ChildItem selftest
           Get-Content selftest\log.txt -ErrorAction SilentlyContinue
@@ -97,7 +115,7 @@ jobs:
           gh release view windows-latest > /dev/null 2>&1 || gh release create windows-latest --prerelease --target "${GITHUB_SHA}" --title "Windows (laatste build)" --notes "$NOTES"
           gh release edit windows-latest --notes "$NOTES" --target "${GITHUB_SHA}"
           gh release upload windows-latest dist/Topplayer-Windows-Setup.exe --clobber
-          for f in selftest/snap-*.png; do
+          for f in selftest/snap-*.png selftest/screen-*.png; do
             [ -f "$f" ] || continue
             cp "$f" "Topplayer-Windows-$(basename "$f")"
             gh release upload windows-latest "Topplayer-Windows-$(basename "$f")" --clobber

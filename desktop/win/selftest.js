@@ -7,5 +7,6 @@
   if (s === 5) { window.TP.key('ok', 0); return 'preview'; }
   if (s === 6) { window.TP.key('ok', 0); return 'full'; }
   if (s === 12 || s === 17) { window.TP.key('down', 0); return 'next channel'; }
+  if (s === 14) { window.TPN.request(9002, 'app.fullscreen', JSON.stringify({ on: true })); return 'full screen'; }
   return document.body.className;
 })()
