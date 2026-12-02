@@ -11,6 +11,9 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: write
+    env:
+      # every build gets its own number: 1.0.<build>, shown in Settings > About and in Windows' app list
+      BUILD_NO: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -20,7 +23,7 @@ jobs:
       - name: Build (the TV's Java core, the desktop window, the VLC player)
         shell: bash
         working-directory: desktop
-        run: ./build.sh win
+        run: VERSION="$(tr -d '\r\n' < VERSION).$BUILD_NO" ./build.sh win
       - name: Add VLC (libvlc and its plugins)
         shell: bash
         run: |
@@ -40,7 +43,7 @@ jobs:
         shell: bash
         working-directory: desktop
         run: |
-          jpackage --type app-image --name Topplayer --app-version "$(cat VERSION)" --vendor Topplayer \
+          jpackage --type app-image --name Topplayer --app-version "$(tr -d '\r\n' < VERSION).$BUILD_NO" --vendor Topplayer \
             --input out/app --main-jar topplayer.jar --main-class com.topplayer.tv.Main \
             --icon icons/topplayer.ico --dest dist \
             --add-modules java.se,jdk.unsupported,jdk.jsobject,jdk.crypto.ec,jdk.localedata,jdk.charsets,jdk.zipfs \
@@ -67,7 +70,7 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
-          $v = Get-Content desktop\VERSION
+          $v = (Get-Content desktop\VERSION).Trim() + "." + $env:BUILD_NO
           & $iscc "/DAppVersion=$v" "/DSourceDir=$PWD\desktop\dist\Topplayer" "/DOutDir=$PWD\dist" "/DIconFile=$PWD\desktop\icons\topplayer.ico" desktop\win\topplayer.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-ChildItem dist
@@ -77,7 +80,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           SUM=$(sha256sum dist/Topplayer-Windows-Setup.exe | cut -d' ' -f1)
-          NOTES="Windows app (Windows 10 and 11, 64 bit), from commit ${GITHUB_SHA::7}. Not signed: on the first start Windows warns, choose More info and Run anyway. SHA256: $SUM"
+          NOTES="Windows app version $(tr -d '\r\n' < desktop/VERSION).$BUILD_NO (Windows 10 and 11, 64 bit), from commit ${GITHUB_SHA::7}. Not signed: on the first start Windows warns, choose More info and Run anyway. SHA256: $SUM"
           gh release view windows-latest > /dev/null 2>&1 || gh release create windows-latest --prerelease --target "${GITHUB_SHA}" --title "Windows (laatste build)" --notes "$NOTES"
           gh release edit windows-latest --notes "$NOTES" --target "${GITHUB_SHA}"
           gh release upload windows-latest dist/Topplayer-Windows-Setup.exe --clobber

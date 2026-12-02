@@ -42,7 +42,7 @@ jobs:
         working-directory: ios
         run: |
           xcodebuild -workspace Topplayer.xcworkspace -scheme Topplayer -sdk iphoneos -configuration Release \
-            -destination 'generic/platform=iOS' -derivedDataPath build-dev CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > dev.log 2>&1 \
+            -destination 'generic/platform=iOS' -derivedDataPath build-dev MARKETING_VERSION="1.0.${{ github.run_number }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > dev.log 2>&1 \
             || { grep -E "error:" dev.log | sort -u | head -60; tail -15 dev.log; exit 1; }
           rm -rf Payload && mkdir Payload && cp -R build-dev/Build/Products/Release-iphoneos/Topplayer.app Payload/
           zip -qr Topplayer-iOS-unsigned.ipa Payload
@@ -53,7 +53,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           SUM=$(shasum -a 256 ios/Topplayer-iOS-unsigned.ipa | cut -d' ' -f1)
-          NOTES="Unsigned build for iPhone and iPad, from commit ${GITHUB_SHA::7}. SHA256: $SUM"
+          NOTES="Unsigned build for iPhone and iPad, version 1.0.${{ github.run_number }}, from commit ${GITHUB_SHA::7}. SHA256: $SUM"
           gh release view ios-latest > /dev/null 2>&1 || gh release create ios-latest --prerelease --target "${GITHUB_SHA}" --title "iPhone en iPad (laatste build)" --notes "$NOTES"
           gh release edit ios-latest --notes "$NOTES" --target "${GITHUB_SHA}"
           gh release upload ios-latest ios/Topplayer-iOS-unsigned.ipa --clobber
@@ -78,6 +78,7 @@ jobs:
         run: |
           xcodebuild -workspace Topplayer.xcworkspace -scheme TopplayerMac -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath build-mac ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+            MARKETING_VERSION="1.0.${{ github.run_number }}" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
             CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" build > mac.log 2>&1 \
             || { grep -E "error:" mac.log | sort -u | head -60; tail -15 mac.log; exit 1; }
           APP=build-mac/Build/Products/Release/Topplayer.app
@@ -122,7 +123,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           SUM=$(shasum -a 256 ios/Topplayer-Mac.dmg | cut -d' ' -f1)
-          NOTES="Mac app (Apple silicon and Intel, macOS 12 or newer), from commit ${GITHUB_SHA::7}. Not notarised: the first time open it via System Settings, Privacy and Security, Open Anyway. SHA256: $SUM"
+          NOTES="Mac app version 1.0.${{ github.run_number }} (Apple silicon and Intel, macOS 12 or newer), from commit ${GITHUB_SHA::7}. Not notarised: the first time open it via System Settings, Privacy and Security, Open Anyway. SHA256: $SUM"
           gh release view mac-latest > /dev/null 2>&1 || gh release create mac-latest --prerelease --target "${GITHUB_SHA}" --title "Mac (laatste build)" --notes "$NOTES"
           gh release edit mac-latest --notes "$NOTES" --target "${GITHUB_SHA}"
           gh release upload mac-latest ios/Topplayer-Mac.dmg --clobber

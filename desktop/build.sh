@@ -12,7 +12,8 @@ OUT="$HERE/out"
 # the TV's Java code and the built interface: in the source tree (app/), or copied next to this script (core/)
 if [ -d "$HERE/core/java" ]; then JAVA_SRC="$HERE/core/java"; ASSETS="$HERE/core/assets"; else JAVA_SRC="$ROOT/app/java"; ASSETS="$ROOT/app/assets"; fi
 PY="$(command -v python3 || command -v python)"
-VERSION="${VERSION:-$(cat "$HERE/VERSION")}"
+# 1.0 in the VERSION file; the build machine adds its build number (1.0.12), a local build is 1.0.0
+VERSION="${VERSION:-$(cat "$HERE/VERSION").0}"
 CODE="${CODE:-1}"
 
 "$HERE/fetch-deps.sh" "$OS" > /dev/null
