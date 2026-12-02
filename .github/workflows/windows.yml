@@ -86,7 +86,7 @@ jobs:
           Shot "$PWD\selftest\screen-full.png"
           $n = Start-Process notepad -PassThru
           Start-Sleep -Seconds 4
-          $h = [W]::FindWindow($null, "Topplayer")
+          $h = [W]::FindWindow([NullString]::Value, "Topplayer")
           Write-Output ("window found: " + ($h -ne [IntPtr]::Zero) + ", minimised after another window got the focus: " + [W]::IsIconic($h))
           Shot "$PWD\selftest\screen-other-window.png"
           Stop-Process -Id $n.Id -Force -ErrorAction SilentlyContinue
