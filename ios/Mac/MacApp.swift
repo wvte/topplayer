@@ -66,6 +66,12 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func windowDidEnterFullScreen(_ note: Notification) { controller?.emit("app.fullscreen", ["on": true]) }
     func windowDidExitFullScreen(_ note: Notification) { controller?.emit("app.fullscreen", ["on": false]) }
 
+    // minimised or hidden: the page stops a small live picture nobody sees
+    func windowDidMiniaturize(_ note: Notification) { controller?.emit("app.window", ["visible": false]) }
+    func windowDidDeminiaturize(_ note: Notification) { controller?.emit("app.window", ["visible": true]) }
+    func applicationDidHide(_ note: Notification) { controller?.emit("app.window", ["visible": false]) }
+    func applicationDidUnhide(_ note: Notification) { controller?.emit("app.window", ["visible": true]) }
+
     // MARK: menu bar
 
     @objc func openSettings() { controller?.run("window.__mac && window.__mac.settings()") }

@@ -118,6 +118,8 @@ final class MainActivity extends android.content.Context {
     }
     restoreWindow();
     stage.fullScreenProperty().addListener((o, was, now) -> emitSimple("app.fullscreen", "{\"on\":" + now + "}"));
+    // minimised: the page stops a small live picture nobody sees (a film or full screen channel keeps playing)
+    stage.iconifiedProperty().addListener((o, was, now) -> emitSimple("app.window", "{\"visible\":" + !now + "}"));
     stage.setOnCloseRequest(e -> {
       e.consume();
       close();

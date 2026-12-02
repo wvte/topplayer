@@ -33,8 +33,10 @@ jobs:
           mkdir -p desktop/out/app/vlc
           cp "$V/libvlc.dll" "$V/libvlccore.dll" desktop/out/app/vlc/
           cp -R "$V/plugins" desktop/out/app/vlc/
-          # not needed in the app: VLC's own windows, scripts, visualisations
-          rm -rf desktop/out/app/vlc/plugins/gui desktop/out/app/vlc/plugins/visualization
+          # not needed in the app: VLC's own windows, scripts, visualisations, streaming out, remote control, discovery
+          for d in gui lua visualization video_splitter services_discovery stream_out mux access_output control meta_engine; do
+            rm -rf "desktop/out/app/vlc/plugins/$d"
+          done
           # the plugin list ready made, so VLC does not search its plugins on every start
           "$V/vlc-cache-gen.exe" "$(cygpath -w "$PWD/desktop/out/app/vlc/plugins")" || echo "no plugin cache (VLC searches its plugins at start)"
           ls -la desktop/out/app/vlc/plugins/plugins.dat || true
@@ -43,11 +45,22 @@ jobs:
         shell: bash
         working-directory: desktop
         run: |
+          # only the Java parts the app uses; memory small to start, at most 768 MB, given back to Windows when the app
+          # is idle; a class cache for a faster start
           jpackage --type app-image --name Topplayer --app-version "$(tr -d '\r\n' < VERSION).$BUILD_NO" --vendor Topplayer \
             --input out/app --main-jar topplayer.jar --main-class com.topplayer.tv.Main \
             --icon icons/topplayer.ico --dest dist \
-            --add-modules java.se,jdk.unsupported,jdk.jsobject,jdk.crypto.ec,jdk.localedata,jdk.charsets,jdk.zipfs \
-            --java-options "-Dfile.encoding=UTF-8"
+            --add-modules java.base,java.desktop,java.logging,java.net.http,java.sql,java.xml,jdk.jfr,jdk.jsobject,jdk.unsupported,jdk.xml.dom,jdk.crypto.ec,jdk.charsets \
+            --java-options "-Dfile.encoding=UTF-8" \
+            --java-options "-XX:+UseG1GC" \
+            --java-options "-Xms32m" \
+            --java-options "-Xmx768m" \
+            --java-options "-XX:G1PeriodicGCInterval=60000" \
+            --java-options "-XX:MinHeapFreeRatio=10" \
+            --java-options "-XX:MaxHeapFreeRatio=30" \
+            --java-options "-Xss512k" \
+            --java-options "-XX:+AutoCreateSharedArchive" \
+            --java-options '-XX:SharedArchiveFile=$APPDIR/topplayer.jsa'
           ls dist/Topplayer
           du -sh dist/Topplayer
       - name: Start the app, add the test playlist and play a channel (screenshots)

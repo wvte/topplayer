@@ -40,8 +40,14 @@ public final class VideoPlayer {
   private final ImageView view;
   private final Events events;
   private final Handler h = new Handler(Looper.getMainLooper());
-  private MediaPlayerFactory factory;
-  private EmbeddedMediaPlayer mp;
+  private volatile MediaPlayerFactory factory;
+  private volatile EmbeddedMediaPlayer mp;
+  /** VLC is opened and closed here, never on the window's thread (opening it takes a moment). */
+  private final java.util.concurrent.ExecutorService vlcThread = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+    Thread t = new Thread(r, "tp-vlc");
+    t.setDaemon(true);
+    return t;
+  });
   private String vlcProblem;
 
   private String url, ua, referer;
@@ -226,6 +232,7 @@ public final class VideoPlayer {
   }
 
   private void begin() {
+    h.removeCallbacks(letGo);
     generation++;
     failed = false;
     started = false;
@@ -236,21 +243,26 @@ public final class VideoPlayer {
     playingNow = false;
     length = 0;
     act.clearPicture(); // never a frame of the stream before
-    if (!ensurePlayer()) {
-      error("TP-VLC", "VLC ontbreekt of start niet: " + vlcProblem, "");
-      return;
-    }
     act.showVideo(true);
     final String u = url;
     final long at = startMs;
     final String[] opts = options(at);
-    mp.submit(() -> {
-      mp.controls().stop();
-      mp.media().play(u, opts);
-      if (speed != 1f) mp.controls().setRate(speed);
-    });
+    final int gen = generation;
     emitState("buffering", false);
     startTicks();
+    vlcThread.execute(() -> {
+      if (!ensurePlayer()) {
+        h.post(() -> { if (gen == generation) error("TP-VLC", "VLC ontbreekt of start niet: " + vlcProblem, ""); });
+        return;
+      }
+      if (gen != generation) return; // stopped or replaced while VLC opened
+      final EmbeddedMediaPlayer p = mp;
+      p.submit(() -> {
+        p.controls().stop();
+        p.media().play(u, opts);
+        if (speed != 1f) p.controls().setRate(speed);
+      });
+    });
   }
 
   private String[] options(long at) {
@@ -269,9 +281,26 @@ public final class VideoPlayer {
     stopTicks();
     url = null;
     act.showVideo(false);
+    act.clearPicture(); // the last frame (8 MB for HD) is not kept around
     if (mp != null) mp.submit(() -> mp.controls().stop());
     emitState("idle", false);
+    h.removeCallbacks(letGo);
+    h.postDelayed(letGo, 3 * 60_000);
   }
+
+  /** Nothing played for a few minutes: VLC is closed (its memory and threads go); the next play opens it again. */
+  private final Runnable letGo = () -> vlcThread.execute(() -> {
+    if (url != null || mp == null) return;
+    final EmbeddedMediaPlayer p = mp;
+    final MediaPlayerFactory f = factory;
+    mp = null;
+    factory = null;
+    try {
+      p.release();
+      f.release();
+    } catch (Throwable ignored) {
+    }
+  });
 
   public void release() {
     stop();

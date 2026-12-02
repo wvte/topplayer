@@ -106,6 +106,7 @@ public final class SQLiteDatabase {
         cfg.setBusyTimeout(600_000);
         cfg.setOpenMode(SQLiteOpenMode.NOMUTEX);
         cfg.setReadOnly(true);
+        cfg.setCacheSize(-1024); // 1 MB each (SQLite's default is 2 MB)
         return new Conn(cfg.createConnection("jdbc:sqlite:" + path));
       } catch (java.sql.SQLException e) {
         readers.decrementAndGet();
