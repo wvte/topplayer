@@ -12,11 +12,13 @@ import com.sun.jna.ptr.IntByReference;
  * window gets the focus (also one on a second screen), so the picture was gone.
  */
 final class Borderless {
-  private static final int WS_CAPTION = 0x00C00000;
-  private static final int WS_THICKFRAME = 0x00040000;
+  // the whole frame of a normal window (title bar, menu, borders, minimise and maximise), like Windows' own guidance
+  // for switching a window to full screen: without it the taskbar treats the window as full screen and stays behind
+  private static final int WS_OVERLAPPEDWINDOW = 0x00CF0000;
   private static final int SWP_NOZORDER = 0x0004;
   private static final int SWP_FRAMECHANGED = 0x0020;
   private static final int SWP_NOOWNERZORDER = 0x0200;
+  private static final HWND HWND_TOP = new HWND(com.sun.jna.Pointer.createConstant(0));
 
   private HWND hwnd;
   private int savedStyle;
@@ -54,14 +56,40 @@ final class Borderless {
     savedStyle = u.GetWindowLong(hwnd, WinUser.GWL_STYLE);
     saved = new RECT();
     u.GetWindowRect(hwnd, saved);
+    active = true;
+    apply();
+    return true;
+  }
+
+  /** Frame off and the window over its whole screen, on top. */
+  private void apply() {
+    User32 u = User32.INSTANCE;
     WinUser.HMONITOR mon = u.MonitorFromWindow(hwnd, WinUser.MONITOR_DEFAULTTONEAREST);
     WinUser.MONITORINFO mi = new WinUser.MONITORINFO();
     u.GetMonitorInfo(mon, mi);
     RECT m = mi.rcMonitor;
-    u.SetWindowLong(hwnd, WinUser.GWL_STYLE, savedStyle & ~(WS_CAPTION | WS_THICKFRAME));
-    u.SetWindowPos(hwnd, null, m.left, m.top, m.right - m.left, m.bottom - m.top, SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
-    active = true;
-    return true;
+    u.SetWindowLong(hwnd, WinUser.GWL_STYLE, savedStyle & ~WS_OVERLAPPEDWINDOW);
+    u.SetWindowPos(hwnd, HWND_TOP, m.left, m.top, m.right - m.left, m.bottom - m.top, SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+  }
+
+  /**
+   * The window got the focus back (Alt+Tab, a click): if anything changed its frame or size meanwhile, full screen is
+   * put back. Returns what it found, for the log.
+   */
+  String reassert() {
+    if (!active || hwnd == null) return "";
+    User32 u = User32.INSTANCE;
+    int style = u.GetWindowLong(hwnd, WinUser.GWL_STYLE);
+    RECT r = new RECT();
+    u.GetWindowRect(hwnd, r);
+    WinUser.MONITORINFO mi = new WinUser.MONITORINFO();
+    u.GetMonitorInfo(u.MonitorFromWindow(hwnd, WinUser.MONITOR_DEFAULTTONEAREST), mi);
+    RECT m = mi.rcMonitor;
+    boolean ok = (style & WS_OVERLAPPEDWINDOW) == 0;
+    boolean covers = r.left == m.left && r.top == m.top && r.right == m.right && r.bottom == m.bottom;
+    if (ok && covers) return "ok";
+    apply();
+    return "hersteld (frame " + !ok + ", grootte " + !covers + ")";
   }
 
   /** Frame back, where and as big as the window was. */

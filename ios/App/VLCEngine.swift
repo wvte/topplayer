@@ -118,10 +118,12 @@ final class VLCEngine: NSObject, VLCMediaPlayerDelegate {
         mp?.rate = s
     }
 
-    /// 0 to 100 as VLC takes it (VLC cubes it: 10 is about -60 dB); applied again once a stream plays.
+    /// The slider (0 to 100) on an even curve: loudness with its square (50 is about -12 dB, 10 about -40 dB). VLC cubes
+    /// the value it gets, so it gets 100 times the slider to the power 2/3. Applied again once a stream plays.
     private var volume: Int32 = 100
     func setVolume(_ v: Float) {
-        volume = Int32(max(0, min(100, v.rounded())))
+        let s = max(0, min(100, v))
+        volume = s <= 0 ? 0 : max(1, Int32((100 * pow(s / 100, 2.0 / 3.0)).rounded()))
         mp?.audio?.volume = volume
     }
 

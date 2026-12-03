@@ -118,6 +118,10 @@ final class MainActivity extends android.content.Context {
     }
     restoreWindow();
     stage.fullScreenProperty().addListener((o, was, now) -> emitSimple("app.fullscreen", "{\"on\":" + now + "}"));
+    // full screen on Windows: when the window gets the focus back (Alt+Tab, a click) or comes back from the taskbar,
+    // full screen is checked and put back if Windows or JavaFX changed it meanwhile
+    stage.focusedProperty().addListener((o, was, now) -> { if (now) Platform.runLater(this::checkFullScreen); });
+    stage.iconifiedProperty().addListener((o, was, now) -> { if (!now) Platform.runLater(this::checkFullScreen); });
     // minimised: the page stops a small live picture nobody sees (a film or full screen channel keeps playing)
     stage.iconifiedProperty().addListener((o, was, now) -> emitSimple("app.window", "{\"visible\":" + !now + "}"));
     stage.setOnCloseRequest(e -> {
@@ -329,6 +333,16 @@ final class MainActivity extends android.content.Context {
   private final Borderless borderless = new Borderless();
   private boolean wasMaximized;
 
+  private void checkFullScreen() {
+    if (!borderless.isActive()) return;
+    try {
+      String r = borderless.reassert();
+      if (!"ok".equals(r) && !r.isEmpty()) Log.add("volledig scherm: " + r);
+    } catch (Throwable t) {
+      Log.add("volledig scherm controle: " + t);
+    }
+  }
+
   /** Windows: borderless full screen (stays when you work on another screen); JavaFX's own only if that fails. */
   private void windowsFullScreen(Boolean on) {
     boolean isOn = borderless.isActive() || stage.isFullScreen();
@@ -347,8 +361,12 @@ final class MainActivity extends android.content.Context {
         } catch (Throwable t) {
           Log.add("volledig scherm: " + t);
         }
-        if (ok) emitSimple("app.fullscreen", "{\"on\":true}");
-        else stage.setFullScreen(true);
+        if (ok) {
+          emitSimple("app.fullscreen", "{\"on\":true}");
+        } else {
+          Log.add("volledig scherm: venster niet gevonden, Java's eigen volledig scherm gebruikt");
+          stage.setFullScreen(true);
+        }
         webView.requestFocus();
       });
     } else if (borderless.isActive()) {

@@ -72,7 +72,14 @@ jobs:
           $env:TOPPLAYER_VLC_LOG = "$PWD\selftest\vlc.log"
           $env:TOPPLAYER_DEBUG_JS = Get-Content desktop\win\selftest.js -Raw
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); [DllImport("user32.dll")] public static extern IntPtr FindWindow(string c, string t); }'
+          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public struct R { public int L, T, Ri, B; } public static class W { [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); [DllImport("user32.dll")] public static extern IntPtr FindWindow(string c, string t); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); }'
+          function State($what) {
+            $h = [W]::FindWindow([NullString]::Value, "Topplayer")
+            $r = New-Object R; [void][W]::GetWindowRect($h, [ref]$r)
+            $style = [W]::GetWindowLong($h, -16)
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            Write-Output ("{0}: found {1}, minimised {2}, in front {3}, frame {4}, covers the screen {5} ({6},{7} {8}x{9} on {10}x{11})" -f $what, ($h -ne [IntPtr]::Zero), [W]::IsIconic($h), ([W]::GetForegroundWindow() -eq $h), (($style -band 0x00C00000) -ne 0), ($r.L -le 0 -and $r.T -le 0 -and ($r.Ri - $r.L) -ge $b.Width -and ($r.B - $r.T) -ge $b.Height), $r.L, $r.T, ($r.Ri - $r.L), ($r.B - $r.T), $b.Width, $b.Height)
+          }
           function Shot($path) {
             $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
             $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
@@ -84,11 +91,16 @@ jobs:
           # the self-test puts the app in full screen after about a minute; then another program gets the focus
           Start-Sleep -Seconds 70
           Shot "$PWD\selftest\screen-full.png"
+          State "full screen"
           $n = Start-Process notepad -PassThru
           Start-Sleep -Seconds 4
-          $h = [W]::FindWindow([NullString]::Value, "Topplayer")
-          Write-Output ("window found: " + ($h -ne [IntPtr]::Zero) + ", minimised after another window got the focus: " + [W]::IsIconic($h))
+          State "another window in front"
           Shot "$PWD\selftest\screen-other-window.png"
+          # back with Alt+Tab, like you would
+          [System.Windows.Forms.SendKeys]::SendWait("%{TAB}")
+          Start-Sleep -Seconds 3
+          State "after Alt+Tab back"
+          Shot "$PWD\selftest\screen-alt-tab-back.png"
           Stop-Process -Id $n.Id -Force -ErrorAction SilentlyContinue
           if (-not $p.WaitForExit(150000)) { Stop-Process -Id $p.Id -Force; Write-Output "the app did not close by itself" }
           Get-ChildItem selftest

@@ -66,8 +66,18 @@ public final class VideoPlayer {
   private boolean failed;
   private boolean userPaused;
   private volatile boolean playingNow;
-  /** The app's own volume, 0 to 100, as VLC takes it (VLC cubes it: 10 is about -60 dB, 50 about -18 dB). */
+  /** The app's own volume as the slider shows it, 0 to 100. */
   private volatile int volume = 100;
+
+  /**
+   * Slider to VLC: an even curve where every step sounds like the same change, the loudness going with the square of
+   * the slider (75 is about -5 dB, 50 about -12, 25 about -24, 10 about -40, 2 about -68). VLC itself cubes the value
+   * it gets, so it gets 100 times the slider to the power 2/3.
+   */
+  static int vlcVolume(int slider) {
+    if (slider <= 0) return 0;
+    return (int) Math.max(1, Math.round(100 * Math.pow(Math.min(100, slider) / 100.0, 2.0 / 3.0)));
+  }
   private volatile String lastState = "";
   private volatile long length;
   private int generation; // grows with every new stream: late events of an old one are ignored
@@ -90,6 +100,9 @@ public final class VideoPlayer {
         System.setProperty("jna.library.path", vlc.getAbsolutePath() + (p == null || p.isEmpty() ? "" : File.pathSeparator + p));
       }
       java.util.List<String> args = new java.util.ArrayList<>(java.util.Arrays.asList("--no-video-title-show", "--no-snapshot-preview", "--no-stats"));
+      // Windows: DirectSound turns the sound down inside the app itself. VLC's default output (WASAPI) sets the app's
+      // slider in Windows' volume mixer instead, so the two were one; now the mixer stays as you set it.
+      if (Main.windows()) args.add("--aout=directsound");
       String logTo = System.getenv("TOPPLAYER_VLC_LOG");
       if (logTo != null && !logTo.isEmpty()) {
         // for finding out why a stream does not play: VLC's own log in a file
@@ -98,6 +111,10 @@ public final class VideoPlayer {
         args.add("--quiet");
       }
       factory = new MediaPlayerFactory(args);
+      try {
+        factory.application().setUserAgent("Topplayer", DEFAULT_UA); // the name Windows shows for the app's sound
+      } catch (Throwable ignored) {
+      }
       mp = factory.mediaPlayers().newEmbeddedMediaPlayer();
       mp.videoSurface().set(new ImageViewVideoSurface(view));
       mp.events().addMediaPlayerEventListener(listener);
@@ -127,7 +144,7 @@ public final class VideoPlayer {
       retries = 0;
       playingNow = true;
       // VLC's audio output only exists once a stream plays: the volume is (re)applied now
-      p.submit(() -> p.audio().setVolume(volume));
+      p.submit(() -> p.audio().setVolume(vlcVolume(volume)));
       emitState("ready", true);
       h.postDelayed(VideoPlayer.this::sendTracks, 800);
     }
@@ -356,7 +373,7 @@ public final class VideoPlayer {
   public void setVolumePercent(int v) {
     volume = Math.max(0, Math.min(100, v));
     final EmbeddedMediaPlayer p = mp;
-    if (p != null) p.submit(() -> p.audio().setVolume(volume));
+    if (p != null) p.submit(() -> p.audio().setVolume(vlcVolume(volume)));
   }
 
   public void setAspect(String mode, float z) {

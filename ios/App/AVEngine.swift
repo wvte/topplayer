@@ -162,13 +162,14 @@ final class AVEngine: NSObject, AVPictureInPictureControllerDelegate {
         if (player?.rate ?? 0) > 0 { player?.rate = s }
     }
 
-    /// 0 to 100 with VLC's curve (the value cubed), so both players sound the same at the same setting.
+    /// 0 to 100 on an even curve: loudness with the square of the slider (50 is about -12 dB, 10 about -40 dB), the
+    /// same as VLC gets, so both players sound the same at the same setting.
     private var volume: Float = 100
     func setVolume(_ v: Float) {
         volume = max(0, min(100, v))
         player?.volume = AVEngine.gain(volume)
     }
-    static func gain(_ v: Float) -> Float { let x = v / 100; return x * x * x }
+    static func gain(_ v: Float) -> Float { let x = v / 100; return x * x }
 
     func setAspect(_ mode: String, zoom: Float) {
         aspect = mode
