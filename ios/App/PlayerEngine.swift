@@ -288,6 +288,7 @@ final class PlayerEngine: NSObject {
 
     private func begin(_ a: [String: Any]) {
         lastArgs = a
+        if let v = (a["volume"] as? NSNumber)?.floatValue { setVolume(v) }
         triedVLC = false
         armWatchdog()
         #if os(iOS)
@@ -334,6 +335,8 @@ final class PlayerEngine: NSObject {
     func seekTo(_ ms: Int64) { lastProgress = Date(); active == .vlc ? vlc.seekTo(ms) : av.seekTo(ms) }
     func seekBy(_ ms: Int64) { lastProgress = Date(); active == .vlc ? vlc.seekBy(ms) : av.seekBy(ms) }
     func setSpeed(_ s: Float) { active == .vlc ? vlc.setSpeed(s) : av.setSpeed(s) }
+    /// The app's own volume (Mac), 0 to 100, for both players and for what plays next.
+    func setVolume(_ v: Float) { av.setVolume(v); vlc.setVolume(v) }
     func setAspect(_ mode: String, zoom: Float) { active == .vlc ? vlc.setAspect(mode, zoom: zoom) : av.setAspect(mode, zoom: zoom) }
     func configure(_ a: [String: Any]) { av.configure(a); vlc.configure(a) }
     func tracks() -> [String: Any] { active == .vlc ? vlc.tracks() : av.tracks() }

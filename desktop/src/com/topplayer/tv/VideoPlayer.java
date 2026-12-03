@@ -66,6 +66,8 @@ public final class VideoPlayer {
   private boolean failed;
   private boolean userPaused;
   private volatile boolean playingNow;
+  /** The app's own volume, 0 to 100, as VLC takes it (VLC cubes it: 10 is about -60 dB, 50 about -18 dB). */
+  private volatile int volume = 100;
   private volatile String lastState = "";
   private volatile long length;
   private int generation; // grows with every new stream: late events of an old one are ignored
@@ -124,6 +126,8 @@ public final class VideoPlayer {
     @Override public void playing(MediaPlayer p) {
       retries = 0;
       playingNow = true;
+      // VLC's audio output only exists once a stream plays: the volume is (re)applied now
+      p.submit(() -> p.audio().setVolume(volume));
       emitState("ready", true);
       h.postDelayed(VideoPlayer.this::sendTracks, 800);
     }
@@ -222,6 +226,7 @@ public final class VideoPlayer {
     referer = o.optString("ref", "");
     live = o.optBoolean("live", false);
     startMs = o.optLong("start", 0);
+    if (o.has("volume")) volume = Math.max(0, Math.min(100, o.optInt("volume", 100)));
     aspect = o.optString("aspect", aspect);
     zoom = 1f;
     sar = 1;
@@ -345,8 +350,13 @@ public final class VideoPlayer {
     if (mp != null) mp.submit(() -> mp.controls().setRate(s));
   }
 
-  public void setVolume(float v) {
-    if (mp != null) mp.submit(() -> mp.audio().setVolume(Math.round(v * 100)));
+  public void setVolume(float v) { setVolumePercent(Math.round(v * 100)); }
+
+  /** 0 to 100, at once if something plays and for everything that plays next. */
+  public void setVolumePercent(int v) {
+    volume = Math.max(0, Math.min(100, v));
+    final EmbeddedMediaPlayer p = mp;
+    if (p != null) p.submit(() -> p.audio().setVolume(volume));
   }
 
   public void setAspect(String mode, float z) {

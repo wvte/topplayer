@@ -118,6 +118,13 @@ final class VLCEngine: NSObject, VLCMediaPlayerDelegate {
         mp?.rate = s
     }
 
+    /// 0 to 100 as VLC takes it (VLC cubes it: 10 is about -60 dB); applied again once a stream plays.
+    private var volume: Int32 = 100
+    func setVolume(_ v: Float) {
+        volume = Int32(max(0, min(100, v.rounded())))
+        mp?.audio?.volume = volume
+    }
+
     func setAspect(_ mode: String, zoom: Float) {
         aspect = mode
         guard let p = mp else { return }
@@ -212,6 +219,7 @@ final class VLCEngine: NSObject, VLCMediaPlayerDelegate {
             if !started { emit("player.state", ["state": "buffering", "playing": false, "live": live]) }
         case .playing:
             retries = 0
+            p.audio?.volume = volume
             started = true
             stalled = false
             if pendingStart { pendingStart = false; seekTo(startMs) }

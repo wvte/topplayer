@@ -465,6 +465,10 @@ final class Bridge: NSObject, WKScriptMessageHandler {
         case "player.seekBy":
             DispatchQueue.main.async { self.player.seekBy(self.l(a, "ms")) }
             return nil
+        case "player.volume":
+            let v = Float((a["volume"] as? NSNumber)?.doubleValue ?? 100)
+            DispatchQueue.main.async { self.player.setVolume(v) }
+            return nil
         case "player.speed":
             DispatchQueue.main.async { self.player.setSpeed(Float((a["speed"] as? NSNumber)?.doubleValue ?? 1)) }
             return nil

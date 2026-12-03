@@ -96,6 +96,7 @@ final class AVEngine: NSObject, AVPictureInPictureControllerDelegate {
         if player == nil {
             player = AVPlayer()
             player?.automaticallyWaitsToMinimizeStalling = true
+            player?.volume = AVEngine.gain(volume)
             view.playerLayer.player = player
             if AVPictureInPictureController.isPictureInPictureSupported() {
                 pip = AVPictureInPictureController(playerLayer: view.playerLayer)
@@ -160,6 +161,14 @@ final class AVEngine: NSObject, AVPictureInPictureControllerDelegate {
         speed = s
         if (player?.rate ?? 0) > 0 { player?.rate = s }
     }
+
+    /// 0 to 100 with VLC's curve (the value cubed), so both players sound the same at the same setting.
+    private var volume: Float = 100
+    func setVolume(_ v: Float) {
+        volume = max(0, min(100, v))
+        player?.volume = AVEngine.gain(volume)
+    }
+    static func gain(_ v: Float) -> Float { let x = v / 100; return x * x * x }
 
     func setAspect(_ mode: String, zoom: Float) {
         aspect = mode

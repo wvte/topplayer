@@ -50,6 +50,16 @@ public final class DeskTPN {
       case "server.stop":
         resolve(i, "null");
         return;
+      case "player.volume": {
+        int v = 100;
+        try {
+          v = new JSONObject(json == null || json.isEmpty() ? "{}" : json).optInt("volume", 100);
+        } catch (Exception ignored) {
+        }
+        act.player.setVolumePercent(v);
+        resolve(i, "null");
+        return;
+      }
       case "backup.share":
         act.saveBackup();
         resolve(i, "null");
