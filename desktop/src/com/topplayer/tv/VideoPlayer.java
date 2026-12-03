@@ -102,7 +102,8 @@ public final class VideoPlayer {
       java.util.List<String> args = new java.util.ArrayList<>(java.util.Arrays.asList("--no-video-title-show", "--no-snapshot-preview", "--no-stats"));
       // Windows: DirectSound turns the sound down inside the app itself. VLC's default output (WASAPI) sets the app's
       // slider in Windows' volume mixer instead, so the two were one; now the mixer stays as you set it.
-      if (Main.windows()) args.add("--aout=directsound");
+      // If DirectSound cannot start (no sound device that supports it), WASAPI takes over: sound before all.
+      if (Main.windows()) args.add("--aout=directsound,mmdevice");
       String logTo = System.getenv("TOPPLAYER_VLC_LOG");
       if (logTo != null && !logTo.isEmpty()) {
         // for finding out why a stream does not play: VLC's own log in a file
