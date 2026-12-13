@@ -1,0 +1,6 @@
+# Hidden from ripgrep (and Claude's Grep and Glob) to save tokens.
+# Built UI copies (the source is ui/src in wvte/topplayer-source) and release files.
+desktop/core/assets/ui/
+desktop/core/assets/demo/tos.svg
+ios/App/Resources/ui/
+downloads/
