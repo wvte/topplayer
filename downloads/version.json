@@ -1,8 +1,8 @@
 {
-  "code": 26,
-  "name": "1.0.25",
-  "url": "https://raw.githubusercontent.com/wvte/topplayer/claude/hopeful-hopper-3aqk5u/downloads/Topplayer-1.0.25.apk",
-  "sha256": "56bed567d7fa165ecb0de88a3a01e39a7784e50c9a00febe14bb97f52f3e7035",
+  "code": 27,
+  "name": "1.0.26",
+  "url": "https://raw.githubusercontent.com/wvte/topplayer/claude/hopeful-hopper-3aqk5u/downloads/Topplayer-1.0.26.apk",
+  "sha256": "5b08c377af5eac6802adec8771765e3118d9f12e371c9ceba5aea1dcd8742897",
   "size": 2427279,
-  "notes": "Slaaptimer: de TV gaat nu echt uit en Topplayer onthoudt waar in de aflevering je was. Je oude instellingen zijn eenmalig omgezet. Geef nog wel een keer toestemming: Instellingen, Slaaptimer, Toestemming."
+  "notes": "Slaaptimer: TV uitzetten toestaan staat nu bovenaan bij Instellingen, Slaaptimer, en de uitleg opent vanzelf als je een timer zet zonder toestemming. Nieuw: een timer van 1 minuut om het te proberen."
 }

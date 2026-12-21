@@ -16,4 +16,6 @@ final class Power {
   static boolean off(Object c) { return false; }
 
   static boolean setup(Object a, String how) { return false; }
+
+  static void logLast(Object c) {}
 }

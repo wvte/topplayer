@@ -64,6 +64,7 @@ public final class Bridge {
     this.player = player;
     this.db = Db.get(act);
     this.prefs = act.getSharedPreferences("topplayer", Context.MODE_PRIVATE);
+    Power.logLast(act);
   }
 
   // ------------------------------------------------------------------ JS entry points
