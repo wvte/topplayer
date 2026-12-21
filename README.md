@@ -33,9 +33,9 @@ Eenmalig opnieuw installeren: deze versie heeft een nieuwe sleutel, dus hij inst
 
 Nieuw: de slaaptimer zet de TV direct uit (na één keer toestemming geven) en het menu links laat zien hoe ver de timer is.
 
-**Directe download (altijd de nieuwste versie):**
+**Oude release 1.0.2 (niet meer de nieuwste, gebruik de link van 1.0.23 hierboven):**
 
-https://github.com/wvte/topplayer/releases/latest/download/Topplayer.apk
+https://github.com/wvte/topplayer/releases/download/v1.0.2/Topplayer.apk
 
 **Versie 1.0.7 (op deze branch, series via de Xtream API):**
 
