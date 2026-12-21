@@ -598,6 +598,13 @@ public final class Bridge {
       }
       case "sleep.status":
         return sleepEndsAt;
+      // putting the TV in standby when the timer ends (needs one permission, see Power)
+      case "sleep.tvStatus":
+        return Power.status(act);
+      case "sleep.tvSetup":
+        return onUi(() -> Power.setup(act, a.optString("how", "")));
+      case "sleep.tvOff":
+        return onUi(() -> Power.off(act));
 
       // --- phone setup server
       case "server.start": {

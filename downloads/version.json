@@ -1,8 +1,8 @@
 {
-  "code": 23,
-  "name": "1.0.22",
-  "url": "https://raw.githubusercontent.com/wvte/topplayer/claude/hopeful-hopper-3aqk5u/downloads/Topplayer-1.0.22.apk",
-  "sha256": "cd0d636a1a2776c98c89b0f0ad66fd80153ec8b088f53dd40a124bac4bce482b",
-  "size": 2423043,
-  "notes": "Nieuwe look: donkerbruin met amber, een warmer lettertype en nieuwe iconen. Ook een nieuw app icoon."
+  "code": 24,
+  "name": "1.0.23",
+  "url": "https://raw.githubusercontent.com/wvte/topplayer/claude/hopeful-hopper-3aqk5u/downloads/Topplayer-1.0.23.apk",
+  "sha256": "25f31349b230381f76d5a8bc67f9847019a019d625e348b01d066cae94694531",
+  "size": 2427279,
+  "notes": "Slaaptimer: de TV gaat direct uit als hij afloopt, en in het menu links zie je hoe ver hij is. Let op, eenmalig: deze versie heeft een nieuwe sleutel. Maak eerst een back-up (Instellingen, Back-up), verwijder Topplayer, installeer deze versie en zet de back-up terug."
 }

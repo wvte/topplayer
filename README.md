@@ -20,6 +20,19 @@ https://github.com/wvte/topplayer/releases/download/ios-latest/Topplayer-iOS-uns
 
 **Android TV:**
 
+**Versie 1.0.23 (nieuwste):**
+
+https://github.com/wvte/topplayer/raw/claude/hopeful-hopper-3aqk5u/downloads/Topplayer-1.0.23.apk
+
+Eenmalig opnieuw installeren: deze versie heeft een nieuwe sleutel, dus hij installeert niet over een oudere Topplayer heen.
+
+1. Maak een back-up: Instellingen, Back-up, scan de code met je telefoon en bewaar het bestand.
+2. Verwijder Topplayer van de TV.
+3. Installeer deze versie (bijvoorbeeld met de app Downloader en de link hierboven).
+4. Zet de back-up terug via Instellingen, Back-up.
+
+Nieuw: de slaaptimer zet de TV direct uit (na één keer toestemming geven) en het menu links laat zien hoe ver de timer is.
+
 **Directe download (altijd de nieuwste versie):**
 
 https://github.com/wvte/topplayer/releases/latest/download/Topplayer.apk

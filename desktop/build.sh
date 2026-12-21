@@ -26,7 +26,7 @@ final class BuildInfo { static final String VERSION = "$VERSION"; static final i
 JAVA
 
 # the TV's own sources, without the Android screen, player, installer and image resizer (the desktop has its own)
-SKIP='/(MainActivity|VideoPlayer|UpdateInstaller|UpdateReceiver|ImageResizer)\.java$'
+SKIP='/(MainActivity|VideoPlayer|UpdateInstaller|UpdateReceiver|ImageResizer|Power)\.java$'
 {
   find "$JAVA_SRC" -name '*.java' | grep -Ev "$SKIP"
   find "$HERE/shim" "$HERE/src" -name '*.java'
