@@ -10,12 +10,12 @@ final class Power {
   private Power() {}
 
   static JSONObject status(Object c) throws Exception {
-    return new JSONObject().put("ok", false).put("accessibility", false).put("admin", false).put("canAccessibility", false).put("sdk", 0);
+    return new JSONObject().put("ok", false).put("accessibility", false).put("admin", false).put("canAccessibility", false).put("canAdmin", false).put("sdk", 0);
   }
 
   static boolean off(Object c) { return false; }
 
-  static boolean setup(Object a, String how) { return false; }
+  static String setup(Object a, String how) { return ""; }
 
   static void logLast(Object c) {}
 }

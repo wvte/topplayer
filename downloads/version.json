@@ -1,8 +1,8 @@
 {
-  "code": 27,
-  "name": "1.0.26",
-  "url": "https://raw.githubusercontent.com/wvte/topplayer/claude/hopeful-hopper-3aqk5u/downloads/Topplayer-1.0.26.apk",
-  "sha256": "5b08c377af5eac6802adec8771765e3118d9f12e371c9ceba5aea1dcd8742897",
+  "code": 28,
+  "name": "1.0.27",
+  "url": "https://raw.githubusercontent.com/wvte/topplayer/claude/hopeful-hopper-3aqk5u/downloads/Topplayer-1.0.27.apk",
+  "sha256": "8b998e63ad17f6bd1e8b71ea558da3af343e2f7ba10131f6c34517542ffd1741",
   "size": 2427279,
-  "notes": "Slaaptimer: TV uitzetten toestaan staat nu bovenaan bij Instellingen, Slaaptimer, en de uitleg opent vanzelf als je een timer zet zonder toestemming. Nieuw: een timer van 1 minuut om het te proberen."
+  "notes": "Slaaptimer: de knop Instellingen openen zoekt nu het juiste scherm op je TV. Vindt hij dat niet, dan opent hij de gewone instellingen en zegt hij waar je de schakelaar vindt."
 }
