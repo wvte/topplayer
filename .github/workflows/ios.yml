@@ -107,6 +107,49 @@ jobs:
           name: mac-window
           path: mac-window.png
           if-no-files-found: ignore
+      - name: Right mouse button with real clicks (load the test list, right click, read the page's log)
+        continue-on-error: true
+        shell: bash
+        working-directory: ios
+        run: |
+          APP=build-mac/Build/Products/Release/Topplayer.app
+          cat > /tmp/click.swift <<'SWIFT'
+          import Cocoa
+          // click.swift left|right fx fy: a real mouse click at that spot of the Topplayer window (0..1 of its size)
+          let a = CommandLine.arguments
+          let list = (CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]]) ?? []
+          guard let w = list.first(where: { ($0[kCGWindowOwnerName as String] as? String) == "Topplayer" && ($0[kCGWindowLayer as String] as? Int ?? 1) == 0 }),
+                let b = w[kCGWindowBounds as String] as? [String: CGFloat] else { print("no Topplayer window"); exit(1) }
+          let p = CGPoint(x: b["X"]! + b["Width"]! * CGFloat(Double(a[2])!), y: b["Y"]! + b["Height"]! * CGFloat(Double(a[3])!))
+          let right = a[1] == "right"
+          func post(_ t: CGEventType) { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: right ? .right : .left)?.post(tap: .cghidEventTap) }
+          post(.mouseMoved); usleep(300_000)
+          post(right ? .rightMouseDown : .leftMouseDown); usleep(90_000); post(right ? .rightMouseUp : .leftMouseUp)
+          print("\(a[1]) click at \(p) in window \(b)")
+          SWIFT
+          "$APP/Contents/MacOS/Topplayer" > rc.log 2>&1 &
+          PID=$!
+          sleep 12
+          swift /tmp/click.swift left 0.5 0.5 || true      # bring the window to the front
+          sleep 1
+          swift /tmp/click.swift left 0.696 0.63 || true   # the Testlijst button on the welcome screen
+          sleep 10
+          swift /tmp/click.swift right 0.25 0.62 || true   # somewhere on the first row of posters
+          sleep 2
+          screencapture -x ../mac-rightclick.png & SC=$!
+          sleep 5; kill $SC 2>/dev/null || true
+          swift /tmp/click.swift right 0.5 0.35 || true    # once more, higher up
+          sleep 2
+          kill $PID || true
+          echo "--- what the page saw:"
+          grep -i "muis rechts\|rechtsklik" rc.log || echo "the page saw no right click at all"
+      - name: Keep the right click screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mac-rightclick
+          path: mac-rightclick.png
+          if-no-files-found: ignore
       - name: Pack the .dmg (drag Topplayer to Applications)
         shell: bash
         working-directory: ios
@@ -128,4 +171,5 @@ jobs:
           gh release edit mac-latest --notes "$NOTES" --target "${GITHUB_SHA}"
           gh release upload mac-latest ios/Topplayer-Mac.dmg --clobber
           if [ -f mac-window.png ]; then cp mac-window.png Topplayer-Mac-eerste-start.png; gh release upload mac-latest Topplayer-Mac-eerste-start.png --clobber; fi
+          if [ -f mac-rightclick.png ]; then cp mac-rightclick.png Topplayer-Mac-rechtsklik.png; gh release upload mac-latest Topplayer-Mac-rechtsklik.png --clobber; fi
           gh release view mac-latest --json assets --jq '.assets[] | .name + " " + (.size|tostring)'
