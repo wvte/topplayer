@@ -121,8 +121,12 @@ jobs:
           guard let w = list.first(where: { ($0[kCGWindowOwnerName as String] as? String) == "Topplayer" && ($0[kCGWindowLayer as String] as? Int ?? 1) == 0 }),
                 let b = w[kCGWindowBounds as String] as? [String: CGFloat] else { print("no Topplayer window"); exit(1) }
           let p = CGPoint(x: b["X"]! + b["Width"]! * CGFloat(Double(a[2])!), y: b["Y"]! + b["Height"]! * CGFloat(Double(a[3])!))
-          let right = a[1] == "right"
-          func post(_ t: CGEventType) { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: right ? .right : .left)?.post(tap: .cghidEventTap) }
+          let right = a[1] == "right", ctrl = a[1] == "ctrl"
+          func post(_ t: CGEventType) {
+            let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: right ? .right : .left)
+            if ctrl && t != .mouseMoved { e?.flags = .maskControl }
+            e?.post(tap: .cghidEventTap)
+          }
           post(.mouseMoved); usleep(300_000)
           post(right ? .rightMouseDown : .leftMouseDown); usleep(90_000); post(right ? .rightMouseUp : .leftMouseUp)
           print("\(a[1]) click at \(p) in window \(b)")
@@ -138,8 +142,12 @@ jobs:
           sleep 2
           screencapture -x ../mac-rightclick.png & SC=$!
           sleep 5; kill $SC 2>/dev/null || true
-          swift /tmp/click.swift right 0.5 0.35 || true    # once more, higher up
+          swift /tmp/click.swift left 0.3 0.35 || true     # a click next to the menu closes it
           sleep 2
+          swift /tmp/click.swift ctrl 0.25 0.62 || true    # Control click on the same poster: the menu, not the film
+          sleep 2
+          screencapture -x ../mac-ctrlclick.png & SC=$!
+          sleep 5; kill $SC 2>/dev/null || true
           kill $PID || true
           echo "--- what the page saw:"
           grep -i "muis rechts\|rechtsklik" rc.log || echo "the page saw no right click at all"
@@ -148,7 +156,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mac-rightclick
-          path: mac-rightclick.png
+          path: mac-*click.png
           if-no-files-found: ignore
       - name: Pack the .dmg (drag Topplayer to Applications)
         shell: bash
@@ -172,4 +180,5 @@ jobs:
           gh release upload mac-latest ios/Topplayer-Mac.dmg --clobber
           if [ -f mac-window.png ]; then cp mac-window.png Topplayer-Mac-eerste-start.png; gh release upload mac-latest Topplayer-Mac-eerste-start.png --clobber; fi
           if [ -f mac-rightclick.png ]; then cp mac-rightclick.png Topplayer-Mac-rechtsklik.png; gh release upload mac-latest Topplayer-Mac-rechtsklik.png --clobber; fi
+          if [ -f mac-ctrlclick.png ]; then cp mac-ctrlclick.png Topplayer-Mac-ctrlklik.png; gh release upload mac-latest Topplayer-Mac-ctrlklik.png --clobber; fi
           gh release view mac-latest --json assets --jq '.assets[] | .name + " " + (.size|tostring)'
